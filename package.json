@@ -1,7 +1,7 @@
 {
-  "name": "athlete-load-performance",
+  "name": "athlete-load-access",
   "private": true,
-  "version": "1.0.0",
+  "version": "3.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,7 +13,8 @@
     "preview:profile": "vite preview --mode profile --outDir dist-profile --port 4174 --strictPort",
     "analyze": "vite build",
     "measure": "node scripts/measure.mjs",
-    "lighthouse": "node scripts/lighthouse.mjs"
+    "lighthouse": "node scripts/lighthouse.mjs",
+    "demo": "node scripts/demo.mjs"
   },
   "msw": {
     "workerDirectory": [

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Inter,sans-serif;margin:0;padding:28px;background:#fff;color:#0f172a;width:1240px}
+h1{font-size:20px;margin:0 0 4px} p.sub{margin:0 0 18px;color:#64748b;font-size:13px}
+.legend{display:flex;gap:16px;font-size:12px;margin-bottom:16px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:14px;border-radius:3px;display:inline-block}
+.tree ul{list-style:none;margin:0;padding-left:26px;border-left:2px solid #cbd5e1}
+.tree>ul{border:0;padding:0}
+.tree li{margin:7px 0;position:relative}
+.tree ul ul li:before{content:'';position:absolute;left:-26px;top:16px;width:22px;border-top:2px solid #cbd5e1}
+.n{display:inline-flex;align-items:center;gap:8px;border:1.5px solid #94a3b8;border-radius:8px;padding:5px 10px;font-size:13px;background:#fff}
+.path{font-family:Consolas,monospace;font-weight:700}
+.el{color:#334155}
+.g{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#fee2e2;color:#991b1b}
+.q{font-size:11px;font-family:Consolas,monospace;border-radius:4px;padding:1px 6px;background:#fef3c7;color:#92400e}
+.lz{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#e0e7ff;color:#3730a3}
+.layout{border-color:#2563eb;background:#eff6ff}
+.guard{border-color:#dc2626;background:#fff5f5}
+.pub{border-color:#16a34a;background:#f0fdf4}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px 30px}
+</style></head><body>
+<h1>Routing architecture: Athlete Load Monitor (Assignment 3)</h1>
+<p class="sub">React Router 6 data router (createBrowserRouter). Nested routes render inside the &lt;Outlet /&gt; of their parent layout. Every page is a React.lazy chunk; guards sit above the lazy pages.</p>
+<div class="legend">
+<span><i class="sw" style="background:#eff6ff;border:1.5px solid #2563eb"></i>shared layout</span>
+<span><i class="sw" style="background:#fff5f5;border:1.5px solid #dc2626"></i>protected route component</span>
+<span><span class="g">guard</span>required permission</span>
+<span><span class="q">?q=</span>query-string state</span>
+<span><span class="lz">lazy</span>separate JS chunk</span>
+<span><span class="path">:id</span>&nbsp;dynamic URL parameter</span>
+</div>
+<div class="tree"><ul>
+<li><span class="n pub"><span class="path">/login</span><span class="el">LoginPage (public, main bundle)</span></span></li>
+<li><span class="n guard"><span class="path">/</span><span class="el">RequireAuth</span><span class="g">signed in</span></span>
+ <ul><li><span class="n layout"><span class="el">AppLayout: sidebar filtered by permissions, top bar, &lt;Suspense&gt;, ScrollRestoration</span></span>
+  <ul>
+   <li><span class="n guard"><span class="path">(index)</span><span class="el">HomeRoute → DashboardPage</span><span class="g">dashboard:view</span><span class="el">else redirect to /athletes/&lt;own id&gt;</span><span class="lz">lazy</span></span></li>
+   <li><span class="n"><span class="path">athletes</span></span>
+    <ul>
+     <li><span class="n guard"><span class="path">(index)</span><span class="el">AthletesPage: reactive search</span><span class="g">athletes:list</span><span class="q">?q=&amp;position=&amp;risk=&amp;sort=</span><span class="lz">lazy</span></span></li>
+     <li><span class="n guard"><span class="path">:athleteId</span><span class="el">RequireAthleteAccess</span><span class="g">view-any, or view-own for own id</span></span>
+      <ul><li><span class="n layout"><span class="el">AthleteLayout: header + tabs, loads GET /api/athletes/:id (abort on change)</span><span class="lz">lazy</span></span>
+       <ul>
+        <li><span class="n"><span class="path">(index)</span><span class="el">AthleteOverviewPage</span><span class="lz">lazy</span></span></li>
+        <li><span class="n"><span class="path">load</span><span class="el">AthleteLoadPage (charts)</span><span class="lz">lazy</span></span></li>
+        <li><span class="n"><span class="path">sessions</span><span class="el">AthleteSessionsPage</span><span class="lz">lazy</span></span></li>
+       </ul></li></ul></li>
+    </ul></li>
+   <li><span class="n guard"><span class="path">sessions</span><span class="el">RequirePermission</span><span class="g">sessions:view</span></span>
+    <ul>
+     <li><span class="n"><span class="path">(index)</span><span class="el">SessionsPage</span><span class="q">?type=&amp;period=</span><span class="lz">lazy</span></span></li>
+     <li><span class="n guard"><span class="path">new</span><span class="el">NewSessionPage</span><span class="g">sessions:create</span><span class="lz">lazy</span></span></li>
+     <li><span class="n"><span class="path">:sessionId</span><span class="el">SessionDetailPage (GET /api/sessions/:id)</span><span class="lz">lazy</span></span></li>
+    </ul></li>
+   <li><span class="n guard"><span class="path">sensor-log</span><span class="el">SensorLogPage (A2)</span><span class="g">sensorLog:view</span><span class="lz">lazy</span></span></li>
+   <li><span class="n layout"><span class="path">settings</span><span class="el">SettingsLayout: tabs filtered by permission</span><span class="lz">lazy</span></span>
+    <ul>
+     <li><span class="n"><span class="path">(index)</span><span class="el">→ redirect to profile</span></span></li>
+     <li><span class="n"><span class="path">profile</span><span class="el">ProfileSettingsPage</span><span class="g">settings:profile</span><span class="lz">lazy</span></span></li>
+     <li><span class="n guard"><span class="path">workload</span><span class="el">WorkloadSettingsPage</span><span class="g">settings:workload</span><span class="lz">lazy</span></span></li>
+     <li><span class="n guard"><span class="path">system</span><span class="el">SystemSettingsPage</span><span class="g">settings:system</span><span class="lz">lazy</span></span></li>
+    </ul></li>
+   <li><span class="n guard"><span class="path">admin</span><span class="el">RequirePermission</span><span class="g">users:manage</span></span>
+    <ul><li><span class="n layout"><span class="el">AdminLayout: admin module, downloaded only by administrators</span><span class="lz">lazy</span></span>
+     <ul>
+      <li><span class="n"><span class="path">(index)</span><span class="el">→ redirect to users</span></span></li>
+      <li><span class="n"><span class="path">users</span><span class="el">UsersPage</span><span class="q">?role=&amp;q=</span><span class="lz">lazy</span></span></li>
+      <li><span class="n"><span class="path">users/:userId</span><span class="el">UserDetailPage: change role</span><span class="lz">lazy</span></span></li>
+      <li><span class="n"><span class="path">roles</span><span class="el">RolesPage: permission matrix</span><span class="lz">lazy</span></span></li>
+      <li><span class="n guard"><span class="path">audit</span><span class="el">AuditPage</span><span class="g">audit:view</span><span class="q">?type=</span><span class="lz">lazy</span></span></li>
+     </ul></li></ul></li>
+   <li><span class="n"><span class="path">*</span><span class="el">NotFoundPage</span><span class="lz">lazy</span></span></li>
+  </ul></li></ul></li>
+</ul></div>
+</body></html>

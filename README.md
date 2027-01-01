@@ -1,165 +1,125 @@
-# Athlete Load Performance
+# Athlete Load Access
 
-**Assignment 2 — Performance profiling and optimization of a data-intensive frontend application**
+**Assignment 3 — Reactive data processing and advanced client-side routing**
 
 Author: Amina Nigmatullina, group CSE 2602-M
 
-In this assignment I took my React dashboard from Assignment 1 (training load monitoring for team sports)
-and added a data-intensive page to it: the **Sensor log**. It shows **9,543 sensor records** in one table
-with search, filters, sorting and row selection. First I built it the slow way on purpose, measured it,
-found the bottlenecks, and then optimized it step by step, measuring after each step.
+This is the third step of the same React application: the workload monitoring dashboard for team
+sports from Assignment 1 (modular architecture) and Assignment 2 (performance optimization).
+In this assignment it becomes an information management system with **three user roles**,
+**reactive server-side search** built on Redux Toolkit, **nested routes with shared layouts** and
+**role-based protected routes**, with the same rules enforced by the (mock) backend.
 
 The technical report (in Russian) is here: [`docs/Технический_отчет.docx`](docs/Технический_отчет.docx).
 
 ---
 
-## Where to find each part of the assignment
-
-| Assignment task | What I did | Where it is |
-|---|---|---|
-| App with ≥ 2,000 records | Sensor log page, 9,543 records in a table | `src/features/sensorLog/`, page `/sensor-log` |
-| Initial version with problems | All rows in the DOM, data processed on every render, new callbacks every render, one big bundle | branch [`v1-initial`](https://github.com/Teaovvl/athlete-load-performance/tree/v1-initial) |
-| Task 1: initial analysis | React DevTools Profiler, `<Profiler>` + render counters, browser DevTools (Playwright), Lighthouse | `docs/performance/` (`results-initial.json`, `lighthouse-initial.json`, screenshots) |
-| Task 2: rendering optimization | `React.memo`, `useMemo`, `useCallback`, `react-window` virtualization | commits `2ba1203` and `822086a`, see the table below |
-| Task 3: loading optimization | `React.lazy` + `Suspense` for pages, bundle analysis | commit `f10cbaa`, `src/app/router.tsx`, `docs/performance/bundle-*.html` |
-| Task 4: evaluation | Before/after tables with % improvement, trade-offs | `docs/performance/README.md`, report sections 6–7 |
-| Profiling screenshots | React DevTools Profiler, Lighthouse, bundle treemaps | `docs/performance/screenshots/` |
-| Optimized version | Final code | branch [`v2-optimized`](https://github.com/Teaovvl/athlete-load-performance/tree/v2-optimized) (`main` = same code + measurements and report) |
-
-Every optimization is a separate commit, so the effect of each one can be measured on its own:
-
-```
-0ad9c63  Initial version: sensor log with ~10,000 records (unoptimized)
-d45e97b  Measure the initial version (Profiler, Lighthouse, bundle)
-2ba1203  Optimize rendering with React.memo, useMemo and useCallback
-822086a  Virtualize the sensor log with react-window
-f10cbaa  Lazy-load pages with React.lazy and Suspense
-```
-
----
-
-## The data: where it comes from and how it gets to the table
-
-There is no real backend. The data is generated in the browser by a **mock REST API** (MSW, Mock Service Worker),
-the same as in Assignment 1. The app sends normal HTTP requests, and MSW answers them with generated data.
-
-**What one record is.** One athlete in one training session or match, with the raw data of four sensors:
-
-| Sensor | Fields (examples) |
-|---|---|
-| GPS | distance, high-speed running, sprints, max speed |
-| Heart rate | average and max HR, time in each of the 5 HR zones |
-| Accelerometer (IMU) | PlayerLoad, accelerations, decelerations |
-| RPE (survey) | how hard the session felt (CR-10 scale), duration |
-
-**How the 9,543 records are made** (`src/mocks/archive.ts`, `src/mocks/db.ts`):
-
-- 16 athletes, two seasons (730 days).
-- A weekly cycle: recovery on Monday, training Tuesday–Friday, match on Saturday, Sunday off.
-- Each session type has its own intensity and duration (a match is the hardest), and each athlete has their own body mass and maximum heart rate, so the numbers look realistic.
-- Like with real sensors, some values can be missing (a sensor was not worn or the battery died).
-- About 5% of athletes miss a session (injury, illness).
-- The generator uses a fixed seed, so the data is the same on every run and the measurements can be repeated.
-
-**The path from the API to the screen:**
-
-```
-src/mocks/archive.ts         generates the records
-        ↓
-src/mocks/handlers.ts        GET /api/sensor-log returns them (with network delay)
-        ↓
-features/sensorLog/api       sensorLogApi.ts sends the request
-        ↓
-features/sensorLog/model     sensorLogSlice.ts keeps them in the Redux store
-        ↓
-features/sensorLog/lib       rows.ts joins records with athletes, computes the fused load,
-                             filters and sorts
-        ↓
-features/sensorLog/containers  SensorLogContainer.tsx
-        ↓
-features/sensorLog/components  SensorLogTable → SensorLogRow (12 columns)
-```
-
----
-
-## Results
-
-All numbers are medians of 5 runs.
-
-| Metric | Initial | Optimized | Improvement |
-|---|---:|---:|---:|
-| Open Sensor log (data → painted), ms | 1,912 | 53 | **97.2%** |
-| Search, one keystroke, ms | 164.5 | 7.4 | **95.5%** |
-| Sort, ms | 1,966 | 17.1 | **99.1%** |
-| Select a row, ms | 688 | 13.5 | **98.0%** |
-| Rows re-rendered when selecting a row | 9,543 | 1.5 | 99.98% |
-| DOM nodes | 143,232 | 456 | 99.7% |
-| JS heap, MB | 54.7 | 23.7 | 56.7% |
-| Lighthouse score, Sensor log | 69 | 98 | +29 points |
-| Total Blocking Time, Sensor log, ms | 4,799 | 171 | **96.4%** |
-| Main JS bundle (gzip), kB | 215 | 96 | **55.3%** |
-| JS downloaded on the login page (gzip), kB | 313 | 196 | 37.4% |
-
-The biggest effect came from **virtualization**: `memo`/`useMemo`/`useCallback` alone fixed the extra re-renders,
-but opening and sorting were still about 2 seconds, because the browser still had to lay out 143,000 DOM nodes.
-
-Full tables (including each step separately), method and screenshots: [`docs/performance/README.md`](docs/performance/README.md).
-
----
-
-## Where the optimizations are in the code
-
-| Technique | File |
-|---|---|
-| `useMemo`, `useCallback` | `src/features/sensorLog/containers/SensorLogContainer.tsx` |
-| `React.memo` | `src/features/sensorLog/components/SensorLogRow.tsx` and the other components in that folder |
-| `react-window` virtualization | `src/features/sensorLog/components/SensorLogTable.tsx` |
-| `React.lazy` + `Suspense` | `src/app/router.tsx`, `src/app/layout/AppLayout.tsx` |
-| `<Profiler>` and render counters | `src/shared/perf/perfStats.ts` |
-
----
-
-## How to run
-
-You need Node.js 18 or newer.
+## Quick start
 
 ```bash
 npm install
-npm run dev
+npm run dev          # http://localhost:5173
 ```
 
-Open http://localhost:5173, press **Sign in** (the demo account is already filled in) and open **Sensor log** in the menu.
+Sign in with one of the demo accounts (the login page has one-click buttons):
 
-To run the initial version, switch to the `v1-initial` branch (`git checkout v1-initial`), or download it from GitHub
-(branch menu → `v1-initial` → Code → Download ZIP), then run the same two commands.
+| Role | Email | Password | What they see |
+|---|---|---|---|
+| Administrator | `admin@team.io` | `admin123` | everything + Administration (users, roles, audit log) + system settings |
+| Manager (head coach) | `coach@team.io` | `coach123` | the whole squad: dashboard, athletes, sessions, sensor log, workload settings |
+| Regular user (athlete) | `athlete@team.io` | `athlete123` | only their own profile, workload and sessions |
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | development server |
-| `npm run build` / `npm run preview` | production build and local server |
-| `npm run build:profile` / `npm run preview:profile` | production build with React profiling turned on |
-| `npm run measure -- --label <name>` | rendering measurements (Playwright) |
-| `npm run lighthouse -- --label <name>` | Lighthouse measurements |
-| `ANALYZE=<name> npm run build` | bundle treemap |
-| `npm test`, `npm run lint` | unit tests and ESLint |
+Other scripts:
+
+```bash
+npm test             # 51 tests: permissions, search race conditions, unauthorized access scenarios
+npm run lint
+npm run build && npm run preview     # production build on :4173
+npm run demo         # (with preview running) screenshots + measurements -> docs/
+```
+
+There is no real backend: a mock REST API (MSW) runs in the browser, the same as in A1 and A2.
+It now checks the caller's permission on every request and keeps an audit log. Because it lives in
+the browser tab, its data resets on a page reload.
 
 ---
 
-## Repository structure
+## Where to find each part of the assignment
+
+| Assignment task | What was done | Where |
+|---|---|---|
+| **Task 1.** Async data with Redux Toolkit | `createAsyncThunk` for search, athlete detail, session detail, admin users/audit; `pending / fulfilled / rejected` with `AbortSignal`, `rejectWithValue`, requestId checks, cache | `src/features/athletes/model/athleteSearchSlice.ts`, `athleteDetailSlice.ts`, `src/features/sessions/model/sessionDetailSlice.ts`, `src/features/admin/model/adminSlice.ts` |
+| Integration with routing | URL query string → thunk (`useAthleteSearch`), URL parameter → thunk (`useLoadAthleteDetail`, `SessionDetailContainer`); changing the URL aborts the previous request | `src/features/athletes/hooks/` |
+| **Task 2.** Nested routes, shared layouts | `AppLayout` → `AthleteLayout` (tabs), `SettingsLayout`, `AdminLayout` | `src/app/routes.tsx`, `src/pages/**` |
+| Dynamic parameters | `/athletes/:athleteId/*`, `/sessions/:sessionId`, `/admin/users/:userId` | `src/app/routes.tsx` |
+| Query-string filtering | `/athletes?q=&position=&risk=&sort=`, `/sessions?type=&period=`, `/admin/users?role=&q=`, `/admin/audit?type=` | `src/features/athletes/lib/searchQuery.ts`, `src/features/sessions/lib/sessionFilters.ts` |
+| Navigation state | Filters in the URL (Back/Forward, reload, shared link), `location.state.from` for "Back to the list", search cache, `ScrollRestoration`, return address after login | see report section 4 |
+| Lazy-loaded routes | Every page is `React.lazy`; the admin module is downloaded only by administrators (measured) | `src/app/routes.tsx`, `docs/demo/results.json` → `chunks` |
+| **Task 3.** Roles and permissions | 3 roles, 12 permissions, object-level rule for athlete records | `src/core/auth/permissions.ts`, [`docs/roles-and-permissions.md`](docs/roles-and-permissions.md) |
+| Protected route components | `RequireAuth`, `RequirePermission`, `RequireAthleteAccess`, `HomeRoute`, `<Can>` | `src/features/auth/guards/` |
+| Server-side enforcement | 401 / 403 on every endpoint, per-user filtering, audit log | `src/mocks/handlers.ts` |
+| Unauthorized access tests | 23 integration tests (real routes + store + mock API) and a route × role matrix in Chromium | `src/test/access.test.tsx`, `docs/demo/results.json` → `access` |
+| **Task 4.** Technical analysis | Reactive approach, race conditions, redundant requests, security architecture | report, sections 3–6 |
+| Routing architecture diagram | | [`docs/diagrams/routing.png`](docs/diagrams/routing.png) |
+| Demonstration of three roles | Screenshots of every role | [`docs/screenshots/`](docs/screenshots/) |
+
+---
+
+## Reactive search: how it works
+
+```
+ keystrokes ──► local state ──► debounce 300 ms ──► URL ?q=mas&position=Defender
+                                                        │  (useSearchParams)
+                                                        ▼
+                             canonical key "position=Defender&q=mas" (distinct until changed)
+                                                        │  useEffect([key])
+                                                        ▼
+                       dispatch(searchAthletes(query))  ── cleanup: promise.abort()
+                                                        │
+                    ┌──── fresh in cache? ──── yes ──► fulfilled at once, no request
+                    │
+                    └──── no ──► GET /api/athletes/search (AbortSignal)
+                                                        │
+                     fulfilled: requestId === currentRequestId ? show : ignore (stale)
+                     rejected:  aborted ? ignore : show error + Retry (403 → permission message)
+```
+
+| RxJS operator (Angular variant) | Equivalent here |
+|---|---|
+| `BehaviorSubject` | Redux store + URL query string |
+| `debounceTime(300)` | `useDebouncedValue(text, 300)` before writing to the URL |
+| `distinctUntilChanged()` | the effect depends only on the canonical query key |
+| `switchMap()` | `promise.abort()` in the effect cleanup + `requestId` check in the reducer |
+| `catchError()` | `rejectWithValue(toErrorInfo(error))` → `status: 'failed'`, Retry button |
+| `shareReplay` / cache | 60-second cache in the slice, answered in `pending` without a request |
+
+### Measured (production build, `npm run demo`, 10 cold runs)
+
+| Scenario | Result |
+|---|---|
+| Fast typing, 5 keys 60 ms apart | **50 keystrokes → 10 requests** (1 per search, −80 %) |
+| Typing with 380 ms pauses ("d", "a", "n") | 30 requests, **13 cancelled** by AbortController, 17 completed; the correct result ("Daniel Kim") in 10/10 runs |
+| Open an athlete, then "Back to the list" | **0 requests** (cache), list shown in 109 ms (median), filters restored |
+| "Next →" 4 times, 100 ms apart, on `/athletes/:athleteId` | 40 requests, **30 cancelled**, header always matches the URL (10/10) |
+| JS chunks of the admin module downloaded by a user / manager / admin | 0 / 0 / 4 |
+
+---
+
+## Project structure (changes in A3)
 
 ```
 src/
-  app/                 store, router (lazy pages), layout
-  pages/               pages, including SensorLogPage
-  features/sensorLog/  the data-intensive table (this assignment)
-  features/...         other features from Assignment 1
-  shared/perf/         Profiler callback and render counters
-  mocks/               mock REST API and data generator
-scripts/
-  measure.mjs          rendering measurements
-  lighthouse.mjs       Lighthouse measurements
-docs/
-  Технический_отчет.docx    technical report
-  performance/         results (JSON), Lighthouse reports, bundle treemaps, screenshots
-  architecture.md      application architecture (from Assignment 1)
+  core/auth/permissions.ts        roles, permissions, hasPermission, canViewAthlete
+  app/routes.tsx                  route tree (nested, lazy, guarded)
+  app/layout/AppLayout.tsx        shared layout, nav filtered by permission, ScrollRestoration
+  features/auth/guards/           RequirePermission, RequireAthleteAccess, HomeRoute, Can, AccessDenied
+  features/athletes/              reactive search (slice, hook, toolbar, request monitor), athlete detail
+  features/sessions/              query-string filters, session detail by :sessionId
+  features/admin/                 users, role change, permission matrix, audit log (lazy pages)
+  pages/athlete|sessions|settings|admin/   layouts and nested pages
+  mocks/handlers.ts               authorize() on every endpoint, audit log
+  test/access.test.tsx            unauthorized access scenarios
 ```
+
+History: the first commit is Assignment 2 unchanged, so `git diff e1f364a` shows everything done
+for Assignment 3.
