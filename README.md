@@ -2,8 +2,6 @@
 
 **Assignment 3 — Reactive data processing and advanced client-side routing**
 
-Author: Amina Nigmatullina, group CSE 2602-M
-
 This is the third step of the same React application: the workload monitoring dashboard for team
 sports from Assignment 1 (modular architecture) and Assignment 2 (performance optimization).
 In this assignment it becomes an information management system with **three user roles**,
