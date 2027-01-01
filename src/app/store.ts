@@ -2,10 +2,11 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { apiConfig } from '@/core/api/apiConfig';
 import { localStore, STORAGE_KEYS } from '@/core/storage/localStore';
 import { alertsReducer, initialAlertsState } from '@/features/alerts';
-import { athletesReducer } from '@/features/athletes';
+import { adminReducer } from '@/features/admin';
+import { athleteDetailReducer, athleteSearchReducer, athletesReducer } from '@/features/athletes';
 import { authReducer, initialAuthState, logout } from '@/features/auth';
 import { sensorLogReducer } from '@/features/sensorLog';
-import { sessionsReducer } from '@/features/sessions';
+import { sessionDetailReducer, sessionsReducer } from '@/features/sessions';
 import { initialSettingsState, settingsReducer, type SettingsState } from '@/features/settings';
 import { workloadReducer } from '@/features/workload';
 import { listenerMiddleware } from './listeners';
@@ -14,16 +15,24 @@ import { listenerMiddleware } from './listeners';
 const featureReducers = combineReducers({
   auth: authReducer,
   athletes: athletesReducer,
+  athleteSearch: athleteSearchReducer,
+  athleteDetail: athleteDetailReducer,
   sessions: sessionsReducer,
+  sessionDetail: sessionDetailReducer,
   workload: workloadReducer,
   settings: settingsReducer,
   alerts: alertsReducer,
   sensorLog: sensorLogReducer,
+  admin: adminReducer,
 });
 
 export type RootState = ReturnType<typeof featureReducers>;
 
-/** On logout, all user data is cleared; device-level settings are kept. */
+/**
+ * On logout, all user data is cleared; device-level settings are kept.
+ * This matters for access control: cached answers of one role (e.g. the
+ * search cache of a manager) must never be shown to the next user.
+ */
 const rootReducer: typeof featureReducers = (state, action) => {
   if (logout.match(action) && state) {
     return featureReducers({ settings: state.settings }, action);

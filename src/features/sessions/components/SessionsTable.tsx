@@ -1,3 +1,4 @@
+import { Link, useLocation } from 'react-router-dom';
 import type { Session } from '@/core/domain/types';
 import { formatShortDate } from '@/shared/lib/dates';
 import { EmptyState } from '@/shared/ui';
@@ -9,7 +10,9 @@ interface SessionsTableProps {
 }
 
 export function SessionsTable({ sessions, highlightId }: SessionsTableProps) {
-  if (sessions.length === 0) return <EmptyState message="No sessions yet." />;
+  const location = useLocation();
+  if (sessions.length === 0) return <EmptyState message="No sessions match the filters." />;
+  const from = location.pathname + location.search;
   return (
     <table className="table">
       <thead>
@@ -25,7 +28,11 @@ export function SessionsTable({ sessions, highlightId }: SessionsTableProps) {
         {sessions.map((s) => (
           <tr key={s.id} className={s.id === highlightId ? 'row--highlight' : undefined}>
             <td>{formatShortDate(s.date)}</td>
-            <td>{s.title}</td>
+            <td>
+              <Link to={`/sessions/${s.id}`} state={{ from }}>
+                {s.title}
+              </Link>
+            </td>
             <td>
               <SessionTypeBadge type={s.type} />
             </td>

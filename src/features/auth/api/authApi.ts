@@ -12,4 +12,7 @@ export const authApi = {
     httpClient.post<LoginResponse>('/auth/login', { email, password }),
   me: () => httpClient.get<User>('/auth/me'),
   updateProfile: (name: string) => httpClient.put<User>('/auth/me', { name }),
+  /** Tells the server's audit log that a route guard refused a page. */
+  reportRouteDenied: (path: string, reason: string) =>
+    httpClient.post<null>('/audit/route-denials', { path, reason }),
 };

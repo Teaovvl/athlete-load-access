@@ -32,6 +32,8 @@ export default defineConfig(({ mode }) => ({
   build: mode === 'profile' ? { outDir: 'dist-profile' } : {},
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    testTimeout: 20000,
+    setupFiles: ['src/test/setup.ts'],
   },
 }));

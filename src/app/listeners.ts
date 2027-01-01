@@ -7,7 +7,7 @@
 import { createListenerMiddleware, isAnyOf, isRejected } from '@reduxjs/toolkit';
 import { apiConfig } from '@/core/api/apiConfig';
 import { localStore, STORAGE_KEYS } from '@/core/storage/localStore';
-import { fetchAthletes } from '@/features/athletes';
+import { fetchAthletes, invalidateAthleteDetails, invalidateSearchCache } from '@/features/athletes';
 import { login, logout } from '@/features/auth';
 import { createSession, fetchSessions } from '@/features/sessions';
 import { setSimulateApiErrors } from '@/features/settings';
@@ -43,6 +43,9 @@ startAppListening({
   actionCreator: createSession.fulfilled,
   effect: (_action, api) => {
     api.dispatch(invalidateForecasts());
+    // ACWR of the participants changed: cached search answers are outdated.
+    api.dispatch(invalidateSearchCache());
+    api.dispatch(invalidateAthleteDetails());
     void api.dispatch(fetchSensorData());
   },
 });
@@ -70,6 +73,8 @@ startAppListening({
   actionCreator: setSimulateApiErrors,
   effect: (_action, api) => {
     api.dispatch(invalidateForecasts());
+    api.dispatch(invalidateSearchCache());
+    api.dispatch(invalidateAthleteDetails());
     void api.dispatch(fetchAthletes());
     void api.dispatch(fetchSessions());
     void api.dispatch(fetchSensorData());

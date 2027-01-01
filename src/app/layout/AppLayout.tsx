@@ -1,18 +1,39 @@
 import { Suspense } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
+import type { Permission } from '@/core/auth/permissions';
 import { AlertsBellContainer } from '@/features/alerts';
-import { UserMenuContainer } from '@/features/auth';
+import { Can, UserMenuContainer, usePermissions } from '@/features/auth';
 import { Spinner } from '@/shared/ui';
 
-const NAV = [
-  { to: '/', label: 'Dashboard', end: true },
-  { to: '/athletes', label: 'Athletes' },
-  { to: '/sessions', label: 'Sessions' },
-  { to: '/sensor-log', label: 'Sensor log' },
-  { to: '/settings', label: 'Settings' },
-];
+interface NavItem {
+  to: string;
+  label: string;
+  end?: boolean;
+  /** shown when the user has this permission */
+  permission: Permission;
+  /** ...and does not have this one (e.g. "My profile" is only for athletes) */
+  unless?: Permission;
+}
 
+/** Shared layout of all protected routes: sidebar, top bar, nested page in <Outlet />. */
 export function AppLayout() {
+  const { user, can } = usePermissions();
+  const location = useLocation();
+  const nav: NavItem[] = [
+    { to: '/', label: 'Dashboard', end: true, permission: 'dashboard:view' },
+    { to: '/athletes', label: 'Athletes', permission: 'athletes:list' },
+    {
+      to: `/athletes/${user?.athleteId ?? ''}`,
+      label: 'My profile',
+      permission: 'athletes:view-own',
+      unless: 'athletes:view-any',
+    },
+    { to: '/sessions', label: can('athletes:view-any') ? 'Sessions' : 'My sessions', permission: 'sessions:view' },
+    { to: '/sensor-log', label: 'Sensor log', permission: 'sensorLog:view' },
+    { to: '/settings', label: 'Settings', permission: 'settings:profile' },
+    { to: '/admin', label: 'Administration', permission: 'users:manage' },
+  ];
+
   return (
     <div className="layout">
       <aside className="sidebar">
@@ -25,24 +46,31 @@ export function AppLayout() {
           </span>
         </div>
         <nav className="sidebar__nav">
-          {NAV.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className="sidebar__link">
-              {item.label}
-            </NavLink>
-          ))}
+          {nav
+            .filter((item) => can(item.permission) && !(item.unless && can(item.unless)))
+            .map((item) => (
+              <NavLink key={item.label} to={item.to} end={item.end} className="sidebar__link">
+                {item.label}
+              </NavLink>
+            ))}
         </nav>
       </aside>
       <div className="main">
         <header className="topbar">
-          <AlertsBellContainer />
+          <Can permission="dashboard:view">
+            <AlertsBellContainer />
+          </Can>
           <UserMenuContainer />
         </header>
         <main className="content">
-          <Suspense fallback={<Spinner />}>
+          {/* The key resets an error or a spinner of one page when another page opens. */}
+          <Suspense key={location.pathname.split('/')[1]} fallback={<Spinner />}>
             <Outlet />
           </Suspense>
         </main>
       </div>
+      {/* Restores the scroll position on Back/Forward, starts new pages at the top. */}
+      <ScrollRestoration />
     </div>
   );
 }

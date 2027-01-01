@@ -37,6 +37,18 @@ export const updateProfile = createAsyncThunk('auth/updateProfile', (name: strin
   authApi.updateProfile(name),
 );
 
+/** Fire-and-forget: a failure here must never disturb the user. */
+export const reportRouteDenied = createAsyncThunk(
+  'auth/reportRouteDenied',
+  async ({ path, reason }: { path: string; reason: string }) => {
+    try {
+      await authApi.reportRouteDenied(path, reason);
+    } catch {
+      /* the audit log is best effort */
+    }
+  },
+);
+
 const authSlice = createSlice({
   name: 'auth',
   initialState: initialAuthState,
@@ -88,6 +100,7 @@ const authSlice = createSlice({
     selectAuthToken: (state) => state.token,
     selectCurrentUser: (state) => state.user,
     selectIsAuthenticated: (state) => state.token !== null,
+    selectCurrentRole: (state) => state.user?.role ?? null,
     selectLoginStatus: (state) => state.status,
     selectLoginError: (state) => state.error,
     selectRestoreStatus: (state) => state.restoreStatus,
@@ -101,6 +114,7 @@ export const {
   selectAuthToken,
   selectCurrentUser,
   selectIsAuthenticated,
+  selectCurrentRole,
   selectLoginStatus,
   selectLoginError,
   selectRestoreStatus,

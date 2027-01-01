@@ -1,3 +1,4 @@
+import { ROLE_LABELS } from '@/core/auth/permissions';
 import type { User } from '@/core/domain/types';
 
 interface UserMenuProps {
@@ -16,7 +17,9 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
       </div>
       <div className="user-menu__info">
         <span className="user-menu__name">{user.name}</span>
-        <span className="user-menu__role">{user.role}</span>
+        <span className="user-menu__role">
+          <span className={`role-badge role-badge--${user.role}`}>{ROLE_LABELS[user.role]}</span> {user.title}
+        </span>
       </div>
       <button type="button" className="button button--ghost" onClick={onLogout}>
         Log out

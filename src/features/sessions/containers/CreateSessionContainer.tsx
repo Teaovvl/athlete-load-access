@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAthletes } from '@/features/athletes';
 import { useAppDispatch, useAppSelector } from '@/shared/hooks/store';
 import { AsyncView } from '@/shared/ui';
@@ -36,7 +37,10 @@ export function CreateSessionContainer() {
         onSubmit={handleSubmit}
       />
       {createStatus === 'succeeded' && (
-        <p className="form-success">Session saved. Sensor data and workload indicators were refreshed.</p>
+        <p className="form-success">
+          Session saved. Sensor data and workload indicators were refreshed.{' '}
+          <Link to="/sessions">Open the history →</Link>
+        </p>
       )}
     </AsyncView>
   );

@@ -17,7 +17,11 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const restore = useCallback(() => void dispatch(restoreSession()), [dispatch]);
   useEnsureLoaded(isAuthenticated ? restoreStatus : 'succeeded', restore);
 
-  if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  // The full address (path + query string + hash) is kept, so after signing in
+  // the user returns exactly where they were, filters included.
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search + location.hash }} />;
+  }
   if (!user) return <Spinner label="Restoring session…" />;
   return <>{children}</>;
 }

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ROLE_LABELS } from '@/core/auth/permissions';
 import type { User } from '@/core/domain/types';
 
 interface ProfileFormProps {
@@ -29,7 +30,7 @@ export function ProfileForm({ user, isSaving, error, saved, onSave }: ProfileFor
       </label>
       <label className="field">
         <span>Role</span>
-        <input value={user.role} disabled />
+        <input value={`${ROLE_LABELS[user.role]} (${user.title})`} disabled />
       </label>
       <label className="field">
         <span>Team</span>

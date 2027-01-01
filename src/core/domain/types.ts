@@ -27,14 +27,24 @@ export interface Session {
   athleteIds: string[];
 }
 
-export type UserRole = 'coach' | 'sport-scientist' | 'physician';
+/**
+ * Three access levels of the system (Assignment 3):
+ * - admin   - system administrator: user accounts, roles, audit log, system settings;
+ * - manager - coaching / sport-science staff: the whole squad and all workload data;
+ * - user    - an athlete: only their own profile, load and sessions.
+ */
+export type UserRole = 'admin' | 'manager' | 'user';
 
 export interface User {
   id: string;
   name: string;
   email: string;
   role: UserRole;
+  /** Job title shown in the UI, e.g. "Head coach". Not used for access decisions. */
+  title: string;
   team: string;
+  /** For the `user` role: the athlete record that belongs to this account. */
+  athleteId?: string;
 }
 
 /** Sensor modalities captured for every athlete in every session. */
@@ -106,3 +116,57 @@ export type RiskLevel = 'low' | 'optimal' | 'elevated' | 'high' | 'unknown';
 
 /** Relative importance of each modality in the fused load index. */
 export type FusionWeights = Record<Modality, number>;
+
+/* ---------- Assignment 3: search, detail views, administration ---------- */
+
+/** Workload figures the server computes for one athlete. */
+export interface AthleteSummary {
+  acwr: number | null;
+  risk: RiskLevel;
+  acute: number;
+  chronic: number;
+  sessionsLast7Days: number;
+  lastSessionDate: string | null;
+}
+
+export type AthleteSearchItem = Athlete & AthleteSummary;
+
+export interface AthleteSearchResponse {
+  items: AthleteSearchItem[];
+  total: number;
+  serverTime: string;
+}
+
+export interface AthleteDetail {
+  athlete: Athlete;
+  summary: AthleteSummary;
+}
+
+export interface SessionParticipant {
+  id: string;
+  name: string;
+  number: number;
+  position: Position;
+  distanceM: number | null;
+  avgHr: number | null;
+  rpe: number | null;
+}
+
+export interface SessionDetail {
+  session: Session;
+  participants: SessionParticipant[];
+  /** Participants the caller may not see (an athlete does not see team-mates). */
+  hiddenParticipants: number;
+}
+
+export type AuditEventType = 'login' | 'login-failed' | 'api-denied' | 'route-denied' | 'role-changed';
+
+export interface AuditEvent {
+  id: string;
+  at: string;
+  type: AuditEventType;
+  userId: string | null;
+  userName: string;
+  role: UserRole | null;
+  detail: string;
+}

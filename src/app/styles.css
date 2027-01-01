@@ -167,3 +167,47 @@ input[type='range'] { padding: 0; }
 .log-details { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 12px; background: #f8fafc; border-radius: 8px; font-size: 13px; }
 .muted { color: var(--muted); margin: 0; padding: 10px 0; }
 .log-kpis { margin-bottom: 16px; }
+
+/* ---------- Assignment 3: tabs, search, access control ---------- */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+.tabs__item { padding: 8px 14px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; }
+.tabs__item:hover { color: var(--text); text-decoration: none; }
+.tabs__item.active { color: var(--primary); border-bottom-color: var(--primary); }
+.filters--wrap { flex-wrap: wrap; }
+.search-status { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin-bottom: 8px; min-height: 20px; }
+.search-status__loading { display: inline-flex; align-items: center; gap: 8px; }
+.search-status .spinner__circle { width: 14px; height: 14px; }
+.table--dimmed { opacity: 0.5; transition: opacity 0.15s; }
+.request-monitor { margin-top: 14px; font-size: 12px; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 10px; }
+.request-monitor summary { cursor: pointer; }
+.request-monitor__log { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 3px; }
+.request-monitor__outcome { font-weight: 600; }
+.request-monitor__outcome--done, .request-monitor__outcome--cache { color: var(--success); }
+.request-monitor__outcome--aborted, .request-monitor__outcome--stale { color: #d97706; }
+.request-monitor__outcome--failed { color: var(--danger); }
+.segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.segmented__item { background: #fff; border: 0; padding: 7px 12px; font: inherit; cursor: pointer; color: var(--muted); }
+.segmented__item + .segmented__item { border-left: 1px solid var(--border); }
+.segmented__item.is-active { background: #eff6ff; color: var(--primary); font-weight: 600; }
+.athlete-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.athlete-nav__buttons { display: flex; gap: 8px; }
+.access-denied { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 40px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; max-width: 640px; }
+.access-denied__code { font-size: 44px; font-weight: 800; color: var(--danger); line-height: 1; }
+.access-denied p { margin: 0; }
+.access-denied .muted { padding: 0; }
+.role-badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.role-badge--admin { background: #fee2e2; color: #991b1b; }
+.role-badge--manager { background: #e0e7ff; color: #3730a3; }
+.role-badge--user { background: #dcfce7; color: #166534; }
+.demo-accounts { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.demo-accounts__item { display: flex; justify-content: space-between; gap: 8px; text-align: left; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.demo-accounts__item:hover:not(:disabled) { border-color: var(--primary); background: #eff6ff; }
+.demo-accounts__item span { color: var(--muted); }
+.matrix__role { text-align: center !important; }
+.matrix__label { color: var(--muted); font-size: 12px; }
+.matrix__cell { text-align: center; color: #cbd5e1; }
+.matrix__cell.is-granted { color: var(--success); font-weight: 700; background: #f0fdf4; }
+.row--danger td { background: #fef2f2; }
+.subheading { font-size: 13px; margin: 18px 0 6px; }
+.permission-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; }
